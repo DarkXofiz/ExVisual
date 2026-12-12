@@ -4,9 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** Hiçbir şey çizmez (1.20.1). */
 public final class NullConsumer implements VertexConsumer {
-    public static final NullConsumer INSTANCE = new NullConsumer();
-
-    private NullConsumer() {
+    public NullConsumer() {
     }
 
     @Override

@@ -26,7 +26,7 @@ public final class AlphaSource implements MultiBufferSource {
         float a = (float) alpha.getAsDouble();
         if (a >= 0.999f) return delegate.getBuffer(type);
         String name = type.toString();
-        if (hideArmor && name.contains("armor")) return NullConsumer.INSTANCE;
+        if (hideArmor && name.contains("armor")) return new NullConsumer();
         RenderType use = type;
         if (convertItems && !name.contains("glint") && !name.contains("foil")) {
             use = Sheets.translucentItemSheet();
