@@ -51,11 +51,16 @@ public final class Config {
     public float trailLevel = 0.8f;
     public float trailTime = 1.5f;
 
-    // 9: İç içe girince rakip şeffaflığı
+    // 9: İç içe girince rakip şeffaflığı (kaydırıcı yok, sabit)
     public boolean fadeOn = false;
-    public float fadeAlpha = 0.3f;
-    public float fadeDistance = 1.0f;
-    public boolean fadeHideArmor = true;
+
+    // Hitbox
+    public boolean hitboxOn = true;
+    public Col hitboxColor = new Col(0.5f, 1.0f, 1.0f);
+    public boolean hitboxRainbow = false;
+
+    // Öldürünce parçalanma
+    public boolean goreOn = true;
 
     // 10: Kol animasyonu (0 Normal, 1 Düz, 2 İleri, 3 Eski, 4 Sağa-Sola)
     public int armMode = 0;
@@ -66,10 +71,18 @@ public final class Config {
     public boolean snow = true;
     public float menuBackground = 0.92f;
     public float menuPanel = 0.80f;
-    public int[] panelX = new int[8];
-    public int[] panelY = new int[8];
-    public boolean[] panelMoved = new boolean[8];
-    public boolean[] panelClosed = new boolean[8];
+    public int[] panelX = new int[16];
+    public int[] panelY = new int[16];
+    public boolean[] panelMoved = new boolean[16];
+    public boolean[] panelClosed = new boolean[16];
+
+    private void fix() {
+        panelX = java.util.Arrays.copyOf(panelX, 16);
+        panelY = java.util.Arrays.copyOf(panelY, 16);
+        panelMoved = java.util.Arrays.copyOf(panelMoved, 16);
+        panelClosed = java.util.Arrays.copyOf(panelClosed, 16);
+        if (hitboxColor == null) hitboxColor = new Col(0.5f, 1.0f, 1.0f);
+    }
 
     public static Config get() {
         return instance;
@@ -84,7 +97,10 @@ public final class Config {
             if (!Files.exists(file())) return;
             try (Reader reader = Files.newBufferedReader(file(), StandardCharsets.UTF_8)) {
                 Config loaded = GSON.fromJson(reader, Config.class);
-                if (loaded != null) instance = loaded;
+                if (loaded != null) {
+                    loaded.fix();
+                    instance = loaded;
+                }
             }
         } catch (Exception e) {
             System.err.println("[ExVisual] Ayarlar okunamadi: " + e);

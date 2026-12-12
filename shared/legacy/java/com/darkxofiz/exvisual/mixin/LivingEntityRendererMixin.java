@@ -2,6 +2,7 @@ package com.darkxofiz.exvisual.mixin;
 
 import com.darkxofiz.exvisual.AlphaSource;
 import com.darkxofiz.exvisual.Config;
+import com.darkxofiz.exvisual.Gore;
 import com.darkxofiz.exvisual.Visuals;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -17,9 +18,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-            at = @At("HEAD"), require = 0)
+            at = @At("HEAD"), cancellable = true, require = 0)
     private void exvisual$head(LivingEntity entity, float yaw, float partial, PoseStack pose,
                                MultiBufferSource buffer, int light, CallbackInfo ci) {
+        if (Gore.hidden(entity)) {
+            Visuals.entityAlpha = 1.0F;
+            ci.cancel();
+            return;
+        }
         Visuals.entityAlpha = Visuals.alphaFor(entity);
     }
 
@@ -34,7 +40,7 @@ public abstract class LivingEntityRendererMixin {
             at = @At("HEAD"), argsOnly = true, require = 0)
     private MultiBufferSource exvisual$wrap(MultiBufferSource source) {
         if (!Config.get().fadeOn) return source;
-        return new AlphaSource(source, () -> Visuals.entityAlpha, false, Config.get().fadeHideArmor);
+        return new AlphaSource(source, () -> Visuals.entityAlpha, false, true);
     }
 
     /** Saydam çizim türünü zorla. */

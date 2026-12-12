@@ -10,7 +10,8 @@
     "FogRendererMixin",
     "GuiScoreboardMixin",
     "LivingEntityRendererMixin",
-    "HumanoidModelMixin"
+    "HumanoidModelMixin",
+    "DebugRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

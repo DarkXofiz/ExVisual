@@ -32,5 +32,10 @@ public final class Hooks {
         } catch (Throwable t) {
             System.err.println("[ExVisual] Efekt hatasi: " + t);
         }
+        try {
+            Gore.tick();
+        } catch (Throwable t) {
+            System.err.println("[ExVisual] Gore hatasi: " + t);
+        }
     }
 }

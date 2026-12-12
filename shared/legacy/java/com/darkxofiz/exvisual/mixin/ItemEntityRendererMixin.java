@@ -2,6 +2,7 @@ package com.darkxofiz.exvisual.mixin;
 
 import com.darkxofiz.exvisual.AlphaSource;
 import com.darkxofiz.exvisual.Config;
+import com.darkxofiz.exvisual.Gore;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
@@ -23,10 +24,11 @@ public abstract class ItemEntityRendererMixin {
     private void exvisual$head(ItemEntity entity, float yaw, float partial, PoseStack pose,
                                MultiBufferSource buffer, int light, CallbackInfo ci) {
         Config c = Config.get();
-        exvisual$pushed = c.itemScaleOn;
+        float scale = (c.itemScaleOn ? c.itemScale : 1.0F) * Gore.scale(entity);
+        exvisual$pushed = scale != 1.0F;
         if (exvisual$pushed) {
             pose.pushPose();
-            pose.scale(c.itemScale, c.itemScale, c.itemScale);
+            pose.scale(scale, scale, scale);
         }
     }
 

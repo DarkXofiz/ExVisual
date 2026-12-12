@@ -1,6 +1,7 @@
 package com.darkxofiz.exvisual;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -10,6 +11,8 @@ import org.joml.Vector3f;
 
 /** 1.21 / 1.21.1'e özel köprü. */
 public final class Bridge {
+    public static final boolean TRAIL_RIBBON = true;
+    public static final boolean HITBOX = true;
     public static final boolean ITEM_ALPHA = true;
     public static final boolean ARM_OWNER_FILTER = true;
     static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath("exvisual", "textures/gui/background.png");
@@ -35,5 +38,13 @@ public final class Bridge {
 
     public static void openEditor() {
         Minecraft.getInstance().setScreen(new ScoreboardEditorScreen());
+    }
+
+    public static void addEntity(ClientLevel level, Entity entity) {
+        level.addEntity(entity);
+    }
+
+    public static float partial() {
+        return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
     }
 }

@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ArmorLayerMixin {
     @Inject(method = "submit", at = @At("HEAD"), cancellable = true, require = 0)
     private void exvisual$hide(CallbackInfo ci) {
-        if (Config.get().fadeOn && Config.get().fadeHideArmor && Visuals.entityAlpha < 1.0F) ci.cancel();
+        if (Config.get().fadeOn && Visuals.entityAlpha < 1.0F) ci.cancel();
     }
 }

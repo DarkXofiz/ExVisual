@@ -1,5 +1,6 @@
 package com.darkxofiz.exvisual.mixin;
 
+import com.darkxofiz.exvisual.Gore;
 import com.darkxofiz.exvisual.Visuals;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -20,6 +21,11 @@ public abstract class LivingEntityRendererMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V",
             at = @At("TAIL"), require = 0)
     private void exvisual$extract(LivingEntity entity, LivingEntityRenderState state, float partial, CallbackInfo ci) {
+        if (Gore.hidden(entity)) {
+            Visuals.STATE_HIDE.add(state);
+        } else {
+            Visuals.STATE_HIDE.remove(state);
+        }
         float alpha = Visuals.alphaFor(entity);
         if (alpha < 1.0F) {
             Visuals.STATE_ALPHA.put(state, alpha);
@@ -29,9 +35,14 @@ public abstract class LivingEntityRendererMixin {
     }
 
     @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
-            at = @At("HEAD"), require = 0)
+            at = @At("HEAD"), cancellable = true, require = 0)
     private void exvisual$head(LivingEntityRenderState state, PoseStack pose, SubmitNodeCollector collector,
                                CameraRenderState camera, CallbackInfo ci) {
+        if (Visuals.STATE_HIDE.contains(state)) {
+            Visuals.entityAlpha = 1.0F;
+            ci.cancel();
+            return;
+        }
         Float alpha = Visuals.STATE_ALPHA.get(state);
         Visuals.entityAlpha = alpha == null ? 1.0F : alpha;
     }

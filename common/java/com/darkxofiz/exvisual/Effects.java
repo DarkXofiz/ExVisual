@@ -6,7 +6,6 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleOptions;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -14,15 +13,31 @@ import java.util.List;
 /** Zıplama şekli ve yürüme izi (sadece görsel, istemci tarafı). */
 public final class Effects {
     private static final List<Jump> JUMPS = new ArrayList<>();
-    private static final ArrayDeque<double[]> HISTORY = new ArrayDeque<>();
+    /** İzin geçtiği noktalar (çizimi sürüme özel kod yapar). */
+    public static final List<TrailPoint> TRAIL = new ArrayList<>();
+    public static int ticks;
+
     private static ClientLevel lastLevel;
     private static boolean wasOnGround = true;
-    private static int ticks;
+    private static double prevY;
 
     private static final class Jump {
         double x, y, z;
         float yaw;
         int age;
+    }
+
+    public static final class TrailPoint {
+        public final double x, y, z;
+        public final int tick;
+        boolean spawned;
+
+        TrailPoint(double x, double y, double z, int tick) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.tick = tick;
+        }
     }
 
     private Effects() {
@@ -33,14 +48,14 @@ public final class Effects {
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) {
             JUMPS.clear();
-            HISTORY.clear();
+            TRAIL.clear();
             return;
         }
         if (mc.isPaused()) return;
         if (mc.level != lastLevel) {
             lastLevel = mc.level;
             JUMPS.clear();
-            HISTORY.clear();
+            TRAIL.clear();
         }
         ticks++;
         Config c = Config.get();
@@ -49,13 +64,13 @@ public final class Effects {
         if (c.jumpOn && wasOnGround && !onGround && player.getDeltaMovement().y > 0.2) {
             Jump jump = new Jump();
             jump.x = player.getX();
-            // Önceki tick'teki konum zemindir
-            jump.y = HISTORY.isEmpty() ? player.getY() - 0.42 : HISTORY.peekLast()[1];
+            jump.y = prevY != 0 ? prevY : player.getY() - 0.42;
             jump.z = player.getZ();
             jump.yaw = player.getYRot();
             JUMPS.add(jump);
         }
         wasOnGround = onGround;
+        prevY = player.getY();
         tickJumps(c);
         tickTrail(c, player);
     }
@@ -92,43 +107,36 @@ public final class Effects {
     }
 
     private static void tickTrail(Config c, LocalPlayer player) {
-        double[] now = {player.getX(), player.getY(), player.getZ()};
-        double[] last = HISTORY.peekLast();
-        if (last != null && dist(last, now) > 4.0) HISTORY.clear(); // ışınlanma
-        HISTORY.addLast(now);
-        // İz oyuncunun 2 tick gerisinden gelir, tam arkasında kalır
-        while (HISTORY.size() > 4) HISTORY.removeFirst();
-        if (!c.trailOn || HISTORY.size() < 4 || player.isSpectator()) return;
-
-        Iterator<double[]> it = HISTORY.iterator();
-        double[] a = it.next();
-        double[] b = it.next();
-        double length = dist(a, b);
-        if (length < 0.02) return;
-
-        int columns = Math.max(1, (int) Math.ceil(length / 0.07));
-        int layers = 1 + (int) Math.floor(c.trailHeight / 0.11);
+        if (!c.trailOn || player.isSpectator()) {
+            TRAIL.clear();
+            return;
+        }
         int life = Math.max(5, Math.round(c.trailTime * 20));
-        int rgb = c.trailRainbow ? Col.hsv((ticks * 0.015f) % 1f, 0.85f, 1f) : c.trailColor.rgb();
-        for (int i = 0; i < columns; i++) {
-            double t = (double) i / columns;
-            double x = a[0] + (b[0] - a[0]) * t;
-            double y = a[1] + (b[1] - a[1]) * t + c.trailLevel;
-            double z = a[2] + (b[2] - a[2]) * t;
-            for (int layer = 0; layer < layers; layer++) {
-                double py = y - layer * 0.11;
-                if (py < a[1] - 0.01 && layer > 0) break; // ayakların altına inme
-                spawn(rgb, c.trailThickness, x, py, z, life);
+        TRAIL.removeIf(p -> ticks - p.tick > life);
+
+        double x = player.getX(), y = player.getY(), z = player.getZ();
+        if (!TRAIL.isEmpty()) {
+            TrailPoint last = TRAIL.get(TRAIL.size() - 1);
+            double d = Math.sqrt((x - last.x) * (x - last.x) + (y - last.y) * (y - last.y) + (z - last.z) * (z - last.z));
+            if (d > 4.0) TRAIL.clear(); // ışınlanma
+            else if (d < 0.12) return;
+        }
+        TRAIL.add(new TrailPoint(x, y, z, ticks));
+
+        // Çizgi çizilemeyen sürümlerde (1.21.11) seyrek ve arkadan partikül
+        if (!Bridge.TRAIL_RIBBON) {
+            for (TrailPoint p : TRAIL) {
+                double dx = p.x - x, dz = p.z - z;
+                if (p.spawned || Math.sqrt(dx * dx + dz * dz) < 0.9) continue;
+                p.spawned = true;
+                int rgb = c.trailRainbow ? Col.hsv((ticks * 0.015f) % 1f, 0.85f, 1f) : c.trailColor.rgb();
+                spawn(rgb, c.trailThickness, p.x, p.y + c.trailLevel, p.z, life);
             }
         }
     }
 
-    private static double dist(double[] a, double[] b) {
-        double dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
-        return Math.sqrt(dx * dx + dy * dy + dz * dz);
-    }
-
-    private static void spawn(int rgb, float size, double x, double y, double z, int life) {
+    /** Verilen noktada hareketsiz bir toz partikülü bırakır. */
+    static void spawn(int rgb, float size, double x, double y, double z, int life) {
         ParticleOptions options = Bridge.dust(rgb, size);
         Particle particle = Minecraft.getInstance().particleEngine.createParticle(options, x, y, z, 0, 0, 0);
         if (particle != null) {

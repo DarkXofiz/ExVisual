@@ -12,7 +12,7 @@ import java.util.Random;
 public final class ClickGui {
     private static final int PANEL_W = 152;
     private static final int HEADER = 20;
-    private static final int DESIGN_W = PANEL_W * 4 + 8 * 5;
+    private static final int DESIGN_W = PANEL_W * 5 + 8 * 6;
     private static final int DESIGN_H = 330;
     private static final String[] ARM_MODES = {"Normal", "Düz", "İleri", "Eski", "Sağa-Sola"};
 
@@ -92,7 +92,7 @@ public final class ClickGui {
         jump.rows.add(new Widgets.Slider("Boyut", 0.3f, 3f, () -> c.jumpSize, v -> c.jumpSize = v));
         jump.rows.add(new Widgets.Slider("Süre (sn)", 0.3f, 4f, () -> c.jumpTime, v -> c.jumpTime = v));
 
-        Panel trail = add("Particle İz");
+        Panel trail = add("Arka İz");
         trail.rows.add(new Widgets.Toggle("Açık", () -> c.trailOn, v -> c.trailOn = v));
         trail.rows.add(new Widgets.ColorRow("Renk", () -> c.trailColor));
         trail.rows.add(new Widgets.Toggle("Gökkuşağı", () -> c.trailRainbow, v -> c.trailRainbow = v));
@@ -102,10 +102,14 @@ public final class ClickGui {
         trail.rows.add(new Widgets.Slider("Süre (sn)", 0.3f, 5f, () -> c.trailTime, v -> c.trailTime = v));
 
         Panel pvp = add("PvP Şeffaflık");
-        pvp.rows.add(new Widgets.Toggle("Açık", () -> c.fadeOn, v -> c.fadeOn = v));
-        pvp.rows.add(new Widgets.Slider("Görünürlük", 0.1f, 1f, () -> c.fadeAlpha, v -> c.fadeAlpha = v));
-        pvp.rows.add(new Widgets.Slider("Mesafe", 0.4f, 3f, () -> c.fadeDistance, v -> c.fadeDistance = v));
-        pvp.rows.add(new Widgets.Toggle("Zırhı Gizle", () -> c.fadeHideArmor, v -> c.fadeHideArmor = v));
+        pvp.rows.add(new Widgets.Toggle("Rakibin İçinde", () -> c.fadeOn, v -> c.fadeOn = v));
+
+        if (Bridge.HITBOX) {
+            Panel hit = add("Hitbox");
+            hit.rows.add(new Widgets.Toggle("Açık", () -> c.hitboxOn, v -> c.hitboxOn = v));
+            hit.rows.add(new Widgets.ColorRow("Renk", () -> c.hitboxColor));
+            hit.rows.add(new Widgets.Toggle("Gökkuşağı", () -> c.hitboxRainbow, v -> c.hitboxRainbow = v));
+        }
 
         Panel walk = add("Old Walking");
         walk.rows.add(new Widgets.Mode("Kollar", ARM_MODES, () -> c.armMode, v -> c.armMode = v));
@@ -113,6 +117,9 @@ public final class ClickGui {
         if (Bridge.ARM_OWNER_FILTER) {
             walk.rows.add(new Widgets.Toggle("Herkese", () -> c.armEveryone, v -> c.armEveryone = v));
         }
+
+        Panel gore = add("Öldürme");
+        gore.rows.add(new Widgets.Toggle("Parçalanma", () -> c.goreOn, v -> c.goreOn = v));
 
         Panel menu = add("Menü");
         menu.rows.add(new Widgets.Toggle("Kar Yağışı", () -> c.snow, v -> c.snow = v));
@@ -142,8 +149,8 @@ public final class ClickGui {
                 p.x = Math.max(0, Math.min(designW - PANEL_W, c.panelX[p.id]));
                 p.y = Math.max(0, Math.min((int) (sh / scale) - HEADER, c.panelY[p.id]));
             } else {
-                p.x = left + (p.id % 4) * (PANEL_W + 8);
-                p.y = p.id < 4 ? 26 : 26 + 148;
+                p.x = left + (p.id % 5) * (PANEL_W + 8);
+                p.y = 26 + (p.id / 5) * 148;
             }
         }
     }
