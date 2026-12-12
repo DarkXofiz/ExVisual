@@ -15,7 +15,7 @@ public final class Shapes {
 
     public static List<double[]> points(int shape, double radius) {
         List<double[]> out = new ArrayList<>();
-        double step = 0.09 / Math.max(0.15, radius);
+        double step = 0.15 / Math.max(0.15, radius);
         switch (Math.floorMod(shape, NAMES.length)) {
             case 0 -> circle(out, 1.0, step);
             case 1 -> {

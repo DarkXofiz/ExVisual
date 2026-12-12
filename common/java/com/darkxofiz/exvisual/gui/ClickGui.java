@@ -17,7 +17,7 @@ public final class ClickGui {
     private static final String[] ARM_MODES = {"Normal", "Düz", "İleri", "Eski", "Sağa-Sola"};
 
     private final List<Panel> panels = new ArrayList<>();
-    private final float[][] flakes = new float[90][4];
+    private final float[][] flakes = new float[40][4];
     private long lastFrame = System.currentTimeMillis();
     private float scale = 1f;
     private int designW = DESIGN_W;
@@ -123,7 +123,6 @@ public final class ClickGui {
 
         Panel menu = add("Menü");
         menu.rows.add(new Widgets.Toggle("Kar Yağışı", () -> c.snow, v -> c.snow = v));
-        menu.rows.add(new Widgets.Slider("Arkaplan", 0.3f, 1f, () -> c.menuBackground, v -> c.menuBackground = v));
         menu.rows.add(new Widgets.Slider("Panel", 0.3f, 1f, () -> c.menuPanel, v -> c.menuPanel = v));
         menu.rows.add(new Widgets.Button("Panelleri Diz", () -> {
             for (int i = 0; i < c.panelMoved.length; i++) {
@@ -159,16 +158,8 @@ public final class ClickGui {
         Config c = Config.get();
         layout(sw, sh);
 
-        // Kare fotoğrafı ekranı kaplayacak şekilde kırp (kedi görünsün)
-        int u = 0, v = 0, rw = 736, rh = 736;
-        if (sw >= sh) {
-            rh = Math.max(1, 736 * sh / sw);
-            v = (int) ((736 - rh) * 0.8f);
-        } else {
-            rw = Math.max(1, 736 * sw / sh);
-            u = (736 - rw) / 2;
-        }
-        d.background(sw, sh, u, v, rw, rh, c.menuBackground);
+        // Düz siyah arka plan
+        d.fill(0, 0, sw, sh, 0xFF000000);
 
         long now = System.currentTimeMillis();
         float delta = Math.min(0.1f, (now - lastFrame) / 1000f);

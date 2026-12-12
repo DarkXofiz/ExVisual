@@ -24,19 +24,24 @@ public final class WorldDraw {
         if (mc.level == null || mc.player == null) return;
 
         if (c.hitboxOn) {
-            float pt = Bridge.partial();
-            int rgb = c.hitboxRainbow ? Col.hsv((System.currentTimeMillis() % 4000L) / 4000f, 0.85f, 1f)
-                    : c.hitboxColor.rgb();
-            VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+            float pt = 0f;
+            VertexConsumer lines = null;
+            int rgb = 0;
             for (Player p : mc.level.players()) {
-                if (p == mc.player || p.isRemoved()) continue;
+                if (p == mc.player || p.isRemoved() || p.distanceToSqr(mc.player) > 4096.0) continue;
+                if (lines == null) {
+                    pt = Bridge.partial();
+                    rgb = c.hitboxRainbow ? Col.hsv((System.currentTimeMillis() % 4000L) / 4000f, 0.85f, 1f)
+                            : c.hitboxColor.rgb();
+                    lines = buffers.getBuffer(RenderType.lines());
+                }
                 double ix = Mth.lerp((double) pt, p.xo, p.getX());
                 double iy = Mth.lerp((double) pt, p.yo, p.getY());
                 double iz = Mth.lerp((double) pt, p.zo, p.getZ());
                 AABB box = p.getBoundingBox().move(ix - p.getX() - cx, iy - p.getY() - cy, iz - p.getZ() - cz);
                 LevelRenderer.renderLineBox(pose, lines, box, Visuals.r(rgb), Visuals.g(rgb), Visuals.b(rgb), 1f);
             }
-            buffers.endBatch(RenderType.lines());
+            if (lines != null) buffers.endBatch(RenderType.lines());
         }
 
         List<Effects.TrailPoint> pts = Effects.TRAIL;

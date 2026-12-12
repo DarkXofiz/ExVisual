@@ -84,7 +84,7 @@ public final class Effects {
                 it.remove();
                 continue;
             }
-            if (jump.age % 2 == 0) {
+            if (jump.age % 3 == 0) {
                 double progress = (double) jump.age / life;
                 double radius = c.jumpSize * (c.jumpGrow ? 0.4 + 0.9 * progress : 1.0);
                 double rad = Math.toRadians(jump.yaw);
@@ -99,7 +99,7 @@ public final class Effects {
                             jump.x + (rx * p[0] + fx * p[1]) * radius,
                             jump.y + 0.06,
                             jump.z + (rz * p[0] + fz * p[1]) * radius,
-                            4);
+                            6);
                 }
             }
             jump.age++;
@@ -119,7 +119,7 @@ public final class Effects {
             TrailPoint last = TRAIL.get(TRAIL.size() - 1);
             double d = Math.sqrt((x - last.x) * (x - last.x) + (y - last.y) * (y - last.y) + (z - last.z) * (z - last.z));
             if (d > 4.0) TRAIL.clear(); // ışınlanma
-            else if (d < 0.12) return;
+            else if (d < 0.25) return;
         }
         TRAIL.add(new TrailPoint(x, y, z, ticks));
 
