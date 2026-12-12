@@ -22,7 +22,7 @@ public final class Bridge {
     }
 
     public static boolean onGround(Entity entity) {
-        return entity.onGround;
+        return entity.onGround();
     }
 
     public static Screen newGui() {
