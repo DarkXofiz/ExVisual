@@ -8,11 +8,21 @@ public final class Arms {
     private Arms() {
     }
 
-    public static void apply(ModelPart right, ModelPart left, boolean rightOk, boolean leftOk,
-                             boolean rightItem, boolean leftItem, boolean crouch,
+    public static void apply(ModelPart right, ModelPart left, ModelPart rightLeg, ModelPart leftLeg,
+                             boolean rightOk, boolean leftOk,
+                             boolean rightItem, boolean leftItem, boolean crouch, boolean riding,
                              float limbSwing, float limbSwingAmount) {
         Config c = Config.get();
         if (c.armMode == 0) return;
+        // Düz mod: ayaklar da düz dursun, yürürken sallanmasın
+        if (c.armMode == 1 && !riding) {
+            rightLeg.xRot = 0F;
+            rightLeg.yRot = 0F;
+            rightLeg.zRot = 0F;
+            leftLeg.xRot = 0F;
+            leftLeg.yRot = 0F;
+            leftLeg.zRot = 0F;
+        }
         float s = Mth.cos(limbSwing * 0.6662F) * limbSwingAmount;
         float p = c.armPower;
         float rb = (rightItem ? -0.31415927F : 0F) + (crouch ? 0.4F : 0F);

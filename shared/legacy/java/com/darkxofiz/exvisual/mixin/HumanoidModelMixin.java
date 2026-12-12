@@ -25,7 +25,7 @@ public abstract class HumanoidModelMixin {
         String left = m.leftArmPose.name();
         boolean rightOk = right.equals("EMPTY") || right.equals("ITEM");
         boolean leftOk = left.equals("EMPTY") || left.equals("ITEM");
-        Arms.apply(m.rightArm, m.leftArm, rightOk, leftOk, right.equals("ITEM"), left.equals("ITEM"),
-                m.crouching, limbSwing, limbSwingAmount);
+        Arms.apply(m.rightArm, m.leftArm, m.rightLeg, m.leftLeg, rightOk, leftOk,
+                right.equals("ITEM"), left.equals("ITEM"), m.crouching, m.riding, limbSwing, limbSwingAmount);
     }
 }

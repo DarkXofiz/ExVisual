@@ -2,6 +2,7 @@ package com.darkxofiz.exvisual;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -13,6 +14,7 @@ import org.joml.Vector3f;
 public final class Bridge {
     public static final boolean TRAIL_RIBBON = true;
     public static final boolean HITBOX = true;
+    public static final boolean RAGDOLL = true;
     public static final boolean ITEM_ALPHA = true;
     public static final boolean ARM_OWNER_FILTER = true;
     static final ResourceLocation BACKGROUND = new ResourceLocation("exvisual", "textures/gui/background.png");
@@ -46,5 +48,21 @@ public final class Bridge {
 
     public static float partial() {
         return Minecraft.getInstance().getFrameTime();
+    }
+
+    public static ResourceLocation skin(AbstractClientPlayer player) {
+        return player.getSkinTextureLocation();
+    }
+
+    public static void spawnRagdoll(ClientLevel level, AbstractClientPlayer victim) {
+        Ragdoll.spawn(level, victim);
+    }
+
+    public static void tickRagdoll(ClientLevel level) {
+        Ragdoll.tick(level);
+    }
+
+    public static void clearRagdoll() {
+        Ragdoll.clear();
     }
 }

@@ -2,6 +2,7 @@ package com.darkxofiz.exvisual;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -61,6 +62,7 @@ public final class Gore {
         }
         tick++;
         if (mc.options.keyAttack.isDown()) lastAttack = tick;
+        if (Bridge.RAGDOLL) Bridge.tickRagdoll(mc.level);
 
         Iterator<ItemEntity> it = LIST.iterator();
         while (it.hasNext()) {
@@ -74,7 +76,7 @@ public final class Gore {
         }
 
         if (!Config.get().goreOn) return;
-        for (Player p : mc.level.players()) {
+        for (AbstractClientPlayer p : mc.level.players()) {
             if (p == mc.player) continue;
             int id = p.getId();
             if (!p.isDeadOrDying()) {
@@ -90,6 +92,7 @@ public final class Gore {
     }
 
     private static void clear() {
+        if (Bridge.RAGDOLL) Bridge.clearRagdoll();
         for (ItemEntity e : LIST) e.discard();
         LIST.clear();
         BORN.clear();
@@ -97,25 +100,31 @@ public final class Gore {
         HANDLED.clear();
     }
 
-    private static void explode(ClientLevel level, Player victim) {
+    private static void explode(ClientLevel level, AbstractClientPlayer victim) {
         double x = victim.getX(), y = victim.getY(), z = victim.getZ();
         HIDDEN.add(victim.getId());
 
-        Item[] parts = {
-                Items.BONE, Items.BONE, Items.BONE, Items.BONE, Items.BONE,
-                Items.BEEF, Items.BEEF, Items.PORKCHOP, Items.PORKCHOP,
-                Items.ROTTEN_FLESH, Items.ROTTEN_FLESH, Items.SKELETON_SKULL
-        };
-        for (Item item : parts) {
-            ItemEntity e = new ItemEntity(level, x, y + 0.9 + RANDOM.nextDouble() * 0.6, z, new ItemStack(item));
-            double angle = RANDOM.nextDouble() * Math.PI * 2;
-            double speed = 0.10 + RANDOM.nextDouble() * 0.28;
-            e.setNeverPickUp();
-            e.setDeltaMovement(Math.cos(angle) * speed, 0.25 + RANDOM.nextDouble() * 0.35, Math.sin(angle) * speed);
-            e.setId(nextId--);
-            Bridge.addEntity(level, e);
-            BORN.put(e.getId(), tick);
-            LIST.add(e);
+        if (Bridge.RAGDOLL) {
+            // Oyuncunun kendi modeli parçalara ayrılır (Physics Mod gibi)
+            Bridge.spawnRagdoll(level, victim);
+        } else {
+            Item[] parts = {
+                    Items.BONE, Items.BONE, Items.BONE, Items.BONE, Items.BONE,
+                    Items.BEEF, Items.BEEF, Items.PORKCHOP, Items.PORKCHOP,
+                    Items.ROTTEN_FLESH, Items.ROTTEN_FLESH, Items.SKELETON_SKULL
+            };
+            for (Item item : parts) {
+                ItemEntity e = new ItemEntity(level, x, y + 0.9 + RANDOM.nextDouble() * 0.6, z, new ItemStack(item));
+                double angle = RANDOM.nextDouble() * Math.PI * 2;
+                double speed = 0.10 + RANDOM.nextDouble() * 0.28;
+                e.setNeverPickUp();
+                e.setDeltaMovement(Math.cos(angle) * speed, 0.25 + RANDOM.nextDouble() * 0.35, Math.sin(angle) * speed);
+                e.setId(nextId--);
+                Bridge.addEntity(level, e);
+                BORN.put(e.getId(), tick);
+                LIST.add(e);
+            }
+
         }
 
         // Kan ve kemik kırıntıları fışkırır
