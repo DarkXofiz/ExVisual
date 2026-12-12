@@ -41,7 +41,7 @@ public final class Bridge {
     }
 
     public static void addEntity(ClientLevel level, Entity entity) {
-        level.addEntity(entity.getId(), entity);
+        level.putNonPlayerEntity(entity.getId(), entity);
     }
 
     public static float partial() {
