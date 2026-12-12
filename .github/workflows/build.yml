@@ -1,0 +1,101 @@
+name: Build ExVisual
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["1.20.1", "1.21", "1.21.11"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.2.0
+
+      - name: Build
+        working-directory: versions/${{ matrix.version }}
+        run: |
+          set -o pipefail
+          gradle build --no-daemon --stacktrace 2>&1 | tee ../../build.log
+
+      - name: Hata ozeti
+        if: always()
+        run: |
+          {
+            echo "=== SURUM ${{ matrix.version }} ==="
+            echo "--- hata satirlari ---"
+            grep -nE "error:|What went wrong|Caused by|Could not|FAILED|Mixin|AnnotationProcessor|warning: \[" -A2 build.log | head -150 || true
+            echo "--- son 60 satir ---"
+            tail -60 build.log
+          } > log-${{ matrix.version }}.txt
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-${{ matrix.version }}
+          path: log-${{ matrix.version }}.txt
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExVisual-${{ matrix.version }}
+          path: |
+            versions/${{ matrix.version }}/build/libs/*.jar
+            !versions/${{ matrix.version }}/build/libs/*-sources.jar
+            !versions/${{ matrix.version }}/build/libs/*-dev.jar
+
+  logs:
+    name: Hata ozetini yayinla
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: log-*
+          path: logs
+          merge-multiple: true
+      - name: build-logs dalina yukle
+        run: |
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git checkout --orphan build-logs
+          git rm -rf . > /dev/null 2>&1 || true
+          cp logs/*.txt .
+          git add ./*.txt
+          git commit -m "build logs"
+          git push -f origin build-logs
+
+  release:
+    name: Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: jars
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: jars/*.jar

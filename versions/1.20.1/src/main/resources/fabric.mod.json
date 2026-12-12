@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "exvisual",
+  "version": "1.0.0",
+  "name": "ExVisual",
+  "description": "Gorsel ozellestirme modu. Menu: ~ tusu",
+  "authors": ["DarkXofiz"],
+  "icon": "assets/exvisual/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["com.darkxofiz.exvisual.ExVisual"] },
+  "mixins": ["exvisual.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.20.1",
+    "java": ">=17"
+  }
+}

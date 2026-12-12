@@ -1,0 +1,32 @@
+plugins {
+    id 'fabric-loom' version '1.14-SNAPSHOT'
+}
+
+version = '1.0.0'
+group = 'com.darkxofiz'
+
+base {
+    archivesName = 'ExVisual-1.20.1'
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir '../../common/java'
+            srcDir '../../shared/legacy/java'
+            srcDir '../../shared/vc-old/java'
+        }
+        resources { srcDir '../../common/resources' }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
