@@ -59,6 +59,16 @@ public final class Config {
     public Col hitboxColor = new Col(0.5f, 1.0f, 1.0f);
     public boolean hitboxRainbow = false;
 
+    // Hedef işareti (rakibin üstündeki animasyonlu şekil)
+    public boolean targetOn = true;
+    public int targetStyle = 0;
+    public Col targetColor = new Col(0.36f, 0.85f, 1.0f);
+    public boolean targetRainbow = false;
+    public float targetSize = 1.0f;
+    public float targetSpeed = 1.0f;
+    public float targetHold = 3.0f;
+    public boolean targetAll = false;
+
     // Öldürünce parçalanma
     public boolean goreOn = true;
 
@@ -82,6 +92,7 @@ public final class Config {
         panelMoved = java.util.Arrays.copyOf(panelMoved, 16);
         panelClosed = java.util.Arrays.copyOf(panelClosed, 16);
         if (hitboxColor == null) hitboxColor = new Col(0.5f, 1.0f, 1.0f);
+        if (targetColor == null) targetColor = new Col(0.36f, 0.85f, 1.0f);
     }
 
     public static Config get() {

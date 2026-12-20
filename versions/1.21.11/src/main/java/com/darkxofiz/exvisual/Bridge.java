@@ -16,6 +16,7 @@ public final class Bridge {
     public static final boolean TRAIL_RIBBON = false;
     public static final boolean HITBOX = false;
     /** Bu sürümde parçalanma eşya parçalarıyla yapılır. */
+    public static final boolean TARGET = false;
     public static final boolean RAGDOLL = false;
     public static final boolean ITEM_ALPHA = false;
     /** Bu sürümde kol animasyonu herkese uygulanır. */

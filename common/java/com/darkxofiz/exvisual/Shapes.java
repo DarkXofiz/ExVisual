@@ -10,6 +10,10 @@ public final class Shapes {
             "Kalp", "Elmas", "Kar Tanesi", "Spiral", "Çiçek", "Artı", "Sonsuz"
     };
 
+    public static final String[] TARGET_STYLES = {
+            "Elmas", "Halka", "Köşeler", "Çift Halka", "Oklar", "Yıldız", "Tarayıcı", "Üst Ok"
+    };
+
     private Shapes() {
     }
 

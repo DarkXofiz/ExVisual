@@ -23,6 +23,7 @@ public final class WorldDraw {
         Config c = Config.get();
         if (mc.level == null || mc.player == null) return;
         if (Bridge.RAGDOLL) Ragdoll.render(pose, buffers, cx, cy, cz);
+        if (Bridge.TARGET) TargetDraw.render(pose, buffers, cx, cy, cz);
 
         if (c.hitboxOn) {
             float pt = 0f;

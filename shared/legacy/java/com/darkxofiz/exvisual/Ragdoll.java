@@ -43,6 +43,14 @@ public final class Ragdoll {
     private static final float[] HALF = {0.25f, 0.13f, 0.13f, 0.13f, 0.13f, 0.13f};
 
     private static final List<Body> BODIES = new ArrayList<>();
+    private static final List<Drop> DROPS = new ArrayList<>();
+    private static final int MAX_DROPS = 260;
+
+    /** Fışkıran kan damlası: yerçekimi, çarpışma, yere düşünce leke bırakır. */
+    private static final class Drop {
+        double x, y, z, vx, vy, vz;
+        int life;
+    }
     private static int ticks;
 
     private static final class Part {
@@ -59,6 +67,70 @@ public final class Ragdoll {
         ResourceLocation skin;
         PlayerModel<AbstractClientPlayer> model;
         int born;
+        double bleedX, bleedY, bleedZ;
+    }
+
+    private static void addDrop(double x, double y, double z, double vx, double vy, double vz) {
+        if (DROPS.size() >= MAX_DROPS) return;
+        Drop d = new Drop();
+        d.x = x;
+        d.y = y;
+        d.z = z;
+        d.vx = vx;
+        d.vy = vy;
+        d.vz = vz;
+        d.life = 50 + RANDOM.nextInt(30);
+        DROPS.add(d);
+    }
+
+    private static void tickDrops(ClientLevel level) {
+        Iterator<Drop> it = DROPS.iterator();
+        while (it.hasNext()) {
+            Drop d = it.next();
+            d.vy -= 0.055;
+            d.vx *= 0.985;
+            d.vz *= 0.985;
+            double nx = d.x + d.vx, ny = d.y + d.vy, nz = d.z + d.vz;
+            if (--d.life <= 0) {
+                it.remove();
+                continue;
+            }
+            if (!level.noCollision(box(nx, ny, nz, 0.03))) {
+                // Yere ya da duvara çarptı: leke bırak
+                if (d.vy < 0 && RANDOM.nextInt(3) != 0) {
+                    Effects.spawn((0x70 + RANDOM.nextInt(0x50)) << 16, 0.6f + RANDOM.nextFloat() * 0.9f,
+                            d.x, d.y + 0.03, d.z, 70 + RANDOM.nextInt(40));
+                }
+                it.remove();
+                continue;
+            }
+            d.x = nx;
+            d.y = ny;
+            d.z = nz;
+            // Damla izi (her ikinci tikte bir parçacık, FPS dostu)
+            if ((d.life & 1) == 0) level.addParticle(blood(), d.x, d.y, d.z, 0.0, 0.0, 0.0);
+        }
+    }
+
+    /** Boyun / gövde kütüğünden fışkıran kan, süre geçtikçe zayıflar. */
+    private static void bleed(ClientLevel level, Body body, int age) {
+        if (age > 45) return;
+        float f = 1f - age / 45f;
+        Part head = body.parts.get(0);
+        Part torso = body.parts.get(1);
+        int n = 1 + Math.round(5 * f * f);
+        for (int i = 0; i < n; i++) {
+            double a = RANDOM.nextDouble() * Math.PI * 2;
+            double sp = 0.04 + RANDOM.nextDouble() * 0.12;
+            // Gövde üstünden (boyun) yukarı fışkırma
+            addDrop(torso.x, torso.y + 0.35, torso.z, Math.cos(a) * sp, 0.25 + RANDOM.nextDouble() * 0.35 * f, Math.sin(a) * sp);
+            if ((age & 1) == 0) {
+                // Kopan kafadan ve kolların/bacakların kütüklerinden damlama
+                addDrop(head.x, head.y - 0.1, head.z, Math.cos(a) * sp * 0.5, 0.05 + RANDOM.nextDouble() * 0.1, Math.sin(a) * sp * 0.5);
+                Part limb = body.parts.get(2 + RANDOM.nextInt(4));
+                addDrop(limb.x, limb.y, limb.z, Math.cos(a) * sp * 0.6, 0.02 + RANDOM.nextDouble() * 0.1, Math.sin(a) * sp * 0.6);
+            }
+        }
     }
 
     private Ragdoll() {
@@ -66,6 +138,7 @@ public final class Ragdoll {
 
     public static void clear() {
         BODIES.clear();
+        DROPS.clear();
     }
 
     public static void spawn(ClientLevel level, AbstractClientPlayer victim) {
@@ -99,19 +172,41 @@ public final class Ragdoll {
             p.vx = kx + (RANDOM.nextDouble() - 0.5) * 0.30 + lx * 0.25;
             p.vz = kz + (RANDOM.nextDouble() - 0.5) * 0.30;
             p.vy = 0.12 + RANDOM.nextDouble() * 0.25 + (k == 0 ? 0.15 : 0.0);
+            if (Gore.blastNow) {
+                // Patlama: parçalar merkezden dışarı güçlü şekilde savrulur
+                double ex = p.x - Gore.blastOx, ey = p.y - Gore.blastOy, ez = p.z - Gore.blastOz;
+                double el = Math.max(0.3, Math.sqrt(ex * ex + ey * ey + ez * ez));
+                double power = (0.9 + RANDOM.nextDouble() * 0.7) / (1.0 + el * 0.12);
+                p.vx = ex / el * power + (RANDOM.nextDouble() - 0.5) * 0.25;
+                p.vz = ez / el * power + (RANDOM.nextDouble() - 0.5) * 0.25;
+                p.vy = 0.45 + RANDOM.nextDouble() * 0.55 + Math.max(0.0, ey / el) * 0.3;
+            }
             p.rx = p.prx = 0f;
             p.ry = p.pry = (float) yaw;
             p.rz = p.prz = 0f;
-            p.vrx = (RANDOM.nextFloat() - 0.5f) * 0.8f;
-            p.vry = (RANDOM.nextFloat() - 0.5f) * 0.5f;
-            p.vrz = (RANDOM.nextFloat() - 0.5f) * 0.8f;
+            float spinMul = Gore.blastNow ? 2.2f : 1f;
+            p.vrx = (RANDOM.nextFloat() - 0.5f) * 0.8f * spinMul;
+            p.vry = (RANDOM.nextFloat() - 0.5f) * 0.5f * spinMul;
+            p.vrz = (RANDOM.nextFloat() - 0.5f) * 0.8f * spinMul;
             body.parts.add(p);
         }
         BODIES.add(body);
+        body.bleedX = victim.getX();
+        body.bleedY = victim.getY() + 1.4;
+        body.bleedZ = victim.getZ();
+        // İlk patlama: her yöne kan fışkırır
+        double burst = Gore.blastNow ? 0.9 : 0.5;
+        for (int i = 0; i < 90; i++) {
+            double a = RANDOM.nextDouble() * Math.PI * 2;
+            double sp = (0.1 + RANDOM.nextDouble()) * burst;
+            addDrop(victim.getX(), victim.getY() + 0.4 + RANDOM.nextDouble() * 1.2, victim.getZ(),
+                    Math.cos(a) * sp + kx * 0.8, 0.15 + RANDOM.nextDouble() * 0.5, Math.sin(a) * sp + kz * 0.8);
+        }
     }
 
     public static void tick(ClientLevel level) {
         ticks++;
+        tickDrops(level);
         Iterator<Body> it = BODIES.iterator();
         while (it.hasNext()) {
             Body body = it.next();
@@ -121,6 +216,7 @@ public final class Ragdoll {
                 continue;
             }
             for (Part p : body.parts) step(level, p, age);
+            bleed(level, body, age);
         }
     }
 
@@ -187,9 +283,10 @@ public final class Ragdoll {
                 p.rx += (tx - p.rx) * 0.2f;
                 p.rz += (tz - p.rz) * 0.2f;
             }
-        } else if (age < 40 && age % 2 == 0) {
+        } else if (age < 50 && age % 2 == 0) {
             // Havadayken kan damlar
             level.addParticle(blood(), p.x, p.y, p.z, 0.0, 0.0, 0.0);
+            addDrop(p.x, p.y, p.z, (RANDOM.nextDouble() - 0.5) * 0.08, 0.0, (RANDOM.nextDouble() - 0.5) * 0.08);
         }
     }
 

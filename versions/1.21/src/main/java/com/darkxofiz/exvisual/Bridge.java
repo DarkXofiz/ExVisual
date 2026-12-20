@@ -14,6 +14,7 @@ import org.joml.Vector3f;
 public final class Bridge {
     public static final boolean TRAIL_RIBBON = true;
     public static final boolean HITBOX = true;
+    public static final boolean TARGET = true;
     public static final boolean RAGDOLL = true;
     public static final boolean ITEM_ALPHA = true;
     public static final boolean ARM_OWNER_FILTER = true;

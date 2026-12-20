@@ -8,6 +8,9 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -35,6 +38,12 @@ public final class Gore {
     private static int tick;
     private static int lastAttack = -1000;
     private static int nextId = -2_000_000;
+    private static final Map<Integer, double[]> FUSES = new HashMap<>();
+    private static int blastTick = -1000;
+    private static double blastX, blastY, blastZ;
+    /** Ragdoll okur: şu anki parçalanma patlamayla mı oldu? */
+    public static boolean blastNow;
+    public static double blastOx, blastOy, blastOz;
 
     private Gore() {
     }
@@ -63,6 +72,12 @@ public final class Gore {
         tick++;
         if (mc.options.keyAttack.isDown()) lastAttack = tick;
         if (Bridge.RAGDOLL) Bridge.tickRagdoll(mc.level);
+        if (tick % 2 == 0) {
+            try {
+                trackBlasts(mc);
+            } catch (Throwable ignored) {
+            }
+        }
 
         Iterator<ItemEntity> it = LIST.iterator();
         while (it.hasNext()) {
@@ -84,14 +99,51 @@ public final class Gore {
                 HIDDEN.remove(id);
                 continue;
             }
-            if (!HANDLED.add(id)) continue;
+            if (HANDLED.contains(id)) continue;
             // Son 3 saniyede vurduysam ve yakındaysa benim öldürmem say
-            if (tick - lastAttack > 60 || p.distanceToSqr(mc.player) > 64.0) continue;
-            explode(mc.level, p);
+            boolean mine = tick - lastAttack <= 60 && p.distanceToSqr(mc.player) <= 64.0;
+            // Yakınında TNT / creeper patladıysa patlama öldürmüştür
+            boolean blast = tick - blastTick <= 40 && p.distanceToSqr(blastX, blastY, blastZ) <= 14.0 * 14.0;
+            if (!mine && !blast) continue;
+            HANDLED.add(id);
+            blastNow = blast;
+            blastOx = blastX;
+            blastOy = blastY;
+            blastOz = blastZ;
+            try {
+                explode(mc.level, p);
+            } finally {
+                blastNow = false;
+            }
+        }
+    }
+
+    /** TNT / şişmiş creeper ortadan kalkınca patlama say. */
+    private static void trackBlasts(Minecraft mc) {
+        AABB box = mc.player.getBoundingBox().inflate(64.0);
+        Set<Integer> seen = new HashSet<>();
+        for (Entity e : mc.level.getEntities((Entity) null, box)) {
+            boolean tnt = e instanceof PrimedTnt;
+            boolean creeper = e instanceof Creeper c && c.getSwelling(1.0f) > 0.8f;
+            if (!tnt && !creeper) continue;
+            seen.add(e.getId());
+            FUSES.put(e.getId(), new double[]{e.getX(), e.getY() + 0.5, e.getZ()});
+        }
+        Iterator<Map.Entry<Integer, double[]>> it = FUSES.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Integer, double[]> en = it.next();
+            if (seen.contains(en.getKey())) continue;
+            double[] pos = en.getValue();
+            blastX = pos[0];
+            blastY = pos[1];
+            blastZ = pos[2];
+            blastTick = tick;
+            it.remove();
         }
     }
 
     private static void clear() {
+        FUSES.clear();
         if (Bridge.RAGDOLL) Bridge.clearRagdoll();
         for (ItemEntity e : LIST) e.discard();
         LIST.clear();

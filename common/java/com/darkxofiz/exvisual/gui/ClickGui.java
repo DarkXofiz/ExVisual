@@ -13,7 +13,7 @@ public final class ClickGui {
     private static final int PANEL_W = 152;
     private static final int HEADER = 20;
     private static final int DESIGN_W = PANEL_W * 5 + 8 * 6;
-    private static final int DESIGN_H = 330;
+    private static final int DESIGN_H = 380;
     private static final String[] ARM_MODES = {"Normal", "Düz", "İleri", "Eski", "Sağa-Sola"};
 
     private final List<Panel> panels = new ArrayList<>();
@@ -103,6 +103,7 @@ public final class ClickGui {
 
         Panel pvp = add("PvP Şeffaflık");
         pvp.rows.add(new Widgets.Toggle("Rakibin İçinde", () -> c.fadeOn, v -> c.fadeOn = v));
+        pvp.rows.add(new Widgets.Toggle("Parçalanma", () -> c.goreOn, v -> c.goreOn = v));
 
         if (Bridge.HITBOX) {
             Panel hit = add("Hitbox");
@@ -111,15 +112,24 @@ public final class ClickGui {
             hit.rows.add(new Widgets.Toggle("Gökkuşağı", () -> c.hitboxRainbow, v -> c.hitboxRainbow = v));
         }
 
+        if (Bridge.TARGET) {
+            Panel target = add("Hedef");
+            target.rows.add(new Widgets.Toggle("Açık", () -> c.targetOn, v -> c.targetOn = v));
+            target.rows.add(new Widgets.Mode("Stil", Shapes.TARGET_STYLES, () -> c.targetStyle, v -> c.targetStyle = v));
+            target.rows.add(new Widgets.ColorRow("Renk", () -> c.targetColor));
+            target.rows.add(new Widgets.Toggle("Gökkuşağı", () -> c.targetRainbow, v -> c.targetRainbow = v));
+            target.rows.add(new Widgets.Slider("Boyut", 0.5f, 2f, () -> c.targetSize, v -> c.targetSize = v));
+            target.rows.add(new Widgets.Slider("Hız", 0.2f, 3f, () -> c.targetSpeed, v -> c.targetSpeed = v));
+            target.rows.add(new Widgets.Slider("Kalma (sn)", 0.5f, 6f, () -> c.targetHold, v -> c.targetHold = v));
+            target.rows.add(new Widgets.Toggle("Herkes", () -> c.targetAll, v -> c.targetAll = v));
+        }
+
         Panel walk = add("Old Walking");
         walk.rows.add(new Widgets.Mode("Kollar", ARM_MODES, () -> c.armMode, v -> c.armMode = v));
         walk.rows.add(new Widgets.Slider("Güç", 0.2f, 2f, () -> c.armPower, v -> c.armPower = v));
         if (Bridge.ARM_OWNER_FILTER) {
             walk.rows.add(new Widgets.Toggle("Herkese", () -> c.armEveryone, v -> c.armEveryone = v));
         }
-
-        Panel gore = add("Öldürme");
-        gore.rows.add(new Widgets.Toggle("Parçalanma", () -> c.goreOn, v -> c.goreOn = v));
 
         Panel menu = add("Menü");
         menu.rows.add(new Widgets.Toggle("Kar Yağışı", () -> c.snow, v -> c.snow = v));
